@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIGEON-NET ’96 — Rented Campus Course Submission Portal</title>
+  <meta name="description" content="A single pigeon-themed pixel CRT course submission portal: attach, bribe the pigeon, fly past guards, and submit before midnight." />
+  <style>
+    @font-face {
+      font-family: 'Press Start 2P';
+      src: url('./src/assets/fonts/press-start-2p-latin-400-normal.woff2') format('woff2');
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VT323';
+      src: url('./src/assets/fonts/vt323-latin-400-normal.woff2') format('woff2');
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    :root {
+      --bg: #0c0e18;
+      --panel: #171a2b;
+      --card: #21253d;
+      --inset: #090b12;
+      --border: #4a5180;
+      --hi: #8e98e6;
+      --ink: #f4f6ff;
+      --dim: #a0a8d6;
+      --lime: #7bff6e;
+      --amber: #ffd15c;
+      --pink: #ff5ca8;
+      --cyan: #5ce1ff;
+      --red: #ff4d5a;
+      --px: 'Press Start 2P', 'Courier New', monospace;
+      --vt: 'VT323', 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; image-rendering: pixelated; }
+
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--vt); font-size: 20px; line-height: 1.35;
+      overflow-x: hidden;
+    }
+
+    body.crt::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0,0,0,0.14) 0px,
+        rgba(0,0,0,0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    .px-box {
+      background: var(--panel);
+      border: 3px solid var(--border);
+      box-shadow:
+        inset 3px 3px 0 rgba(255,255,255,0.08),
+        inset -3px -3px 0 rgba(0,0,0,0.5),
+        4px 4px 0 #04050a;
+    }
+
+    .px-inset {
+      background: var(--inset);
+      border: 3px solid #2e3352;
+      box-shadow: inset 3px 3px 0 rgba(0,0,0,0.75);
+    }
+
+    .px-btn {
+      font-family: var(--px); font-size: 10px; line-height: 1.4;
+      padding: 9px 12px; background: var(--card); color: var(--ink);
+      border: 3px solid var(--hi);
+      box-shadow:
+        inset 2px 2px 0 rgba(255,255,255,0.18),
+        inset -2px -2px 0 rgba(0,0,0,0.5),
+        3px 3px 0 #04050a;
+      cursor: pointer; user-select: none;
+    }
+    .px-btn:hover { background: #2d3252; }
+    .px-btn:active { transform: translate(2px, 2px); box-shadow: inset 2px 2px 0 rgba(0,0,0,0.6); }
+    .px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .px-btn.lime { background: #1f5c28; border-color: var(--lime); color: #eaffea; }
+    .px-btn.lime:hover { background: #297534; }
+    .px-btn.amber { background: #664c12; border-color: var(--amber); color: #fff8de; }
+    .px-btn.pink { background: #6b1d47; border-color: var(--pink); color: #ffe8f3; }
+    .px-btn.cyan { background: #145063; border-color: var(--cyan); color: #e8fbff; }
+    .px-btn.red { background: #6e1822; border-color: var(--red); color: #ffe8ea; }
+    .px-btn.active { background: var(--lime); color: #09170b; border-color: #d9ffd4; }
+    .px-btn.tiny { font-size: 8px; padding: 5px 8px; border-width: 2px; }
+
+    .px-font { font-family: var(--px); }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; background: #131626; border-bottom: 4px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; display: grid; place-items: center;
+      background: var(--cyan); color: #08131a; border: 3px solid #d4f7ff;
+      font-size: 20px; box-shadow: 3px 3px 0 #04050a;
+    }
+    .brand h1 { margin: 0; font-family: var(--px); font-size: 12px; color: var(--lime); }
+    .brand p { margin: 2px 0 0; font-size: 17px; color: var(--dim); }
+
+    .top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .clock-pill {
+      font-family: var(--px); font-size: 11px; padding: 8px 11px;
+      background: #2b0d14; border: 3px solid var(--red); color: #ff808b;
+      box-shadow: 3px 3px 0 #04050a;
+    }
+    .clock-pill.urgent {
+      background: #610f1d; color: #fff; animation: pulseClock 0.45s steps(2) infinite;
+    }
+    @keyframes pulseClock {
+      0%, 100% { border-color: var(--red); }
+      50% { border-color: var(--amber); }
+    }
+
+    /* Main Shell */
+    .shell { max-width: 980px; margin: 0 auto; padding: 14px; }
+
+    /* Stepper */
+    .stepper {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .stepper { grid-template-columns: repeat(2, 1fr); } }
+
+    .step-card {
+      padding: 8px 10px; background: var(--panel); border: 3px solid var(--border);
+      font-family: var(--px); font-size: 8px; color: var(--dim);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .step-card.active { border-color: var(--cyan); color: var(--cyan); background: #1d233b; }
+    .step-card.done { border-color: var(--lime); color: var(--lime); background: #132918; }
+
+    /* Course Banner */
+    .meta-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 9px 12px; margin-bottom: 14px; background: #141729;
+      border: 2px solid #383e66; font-size: 18px;
+    }
+    .meta-bar b { color: var(--amber); font-weight: normal; }
+
+    /* Stage Container */
+    .stage-panel { padding: 16px; position: relative; overflow: hidden; }
+    .stage-view { display: none; }
+    .stage-view.visible { display: block; }
+
+    .stage-title {
+      font-family: var(--px); font-size: 12px; color: var(--amber);
+      margin: 0 0 6px; line-height: 1.5;
+    }
+    .stage-sub { margin: 0 0 12px; color: var(--dim); font-size: 19px; }
+
+    /* Home-screen animated pigeon roost */
+    .home-roost {
+      position: relative;
+      height: 126px;
+      margin: 0 0 12px;
+      overflow: hidden;
+      border: 3px solid var(--cyan);
+      background: linear-gradient(180deg, #101a36 0%, #1d2f59 72%, #3a3f5c 72%, #292d45 100%);
+    }
+    .home-roost::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0; height: 24px;
+      background: repeating-linear-gradient(90deg, #59617e 0px, #59617e 18px, #292d45 18px, #292d45 36px);
+    }
+    .home-roost-label, .home-roost-status {
+      position: absolute; top: 8px; z-index: 3;
+      font-family: var(--px); font-size: 8px; line-height: 1.5;
+    }
+    .home-roost-label { left: 10px; color: var(--cyan); }
+    .home-roost-status { right: 10px; color: var(--amber); animation: homeNom 1.1s steps(2) infinite; }
+    .home-pigeon {
+      position: absolute; left: 8%; top: 38px; z-index: 2;
+      width: 80px; height: 60px;
+      animation: homeFly 5s steps(12) infinite;
+    }
+    .home-pigeon svg { display: block; width: 80px; height: 60px; overflow: visible; }
+    .home-bird-body, .home-wing { transform-box: fill-box; transform-origin: center; }
+    .home-bird-body { animation: homePeck 1.1s steps(2) infinite; }
+    .home-wing { animation: homeWing 0.18s steps(2) infinite; }
+    .home-crumb {
+      position: absolute; z-index: 1; width: 9px; height: 9px;
+      background: var(--amber); border: 2px solid #fff0b0;
+      animation: homeCrumbEat 3.6s steps(8) infinite;
+    }
+    .home-crumb.one { right: 18%; bottom: 35px; }
+    .home-crumb.two { right: 31%; bottom: 55px; animation-delay: -1.2s; }
+    .home-crumb.three { right: 8%; bottom: 29px; animation-delay: -2.4s; }
+    @keyframes homeFly {
+      0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+      25% { transform: translate(18vw, -18px) rotate(4deg); }
+      50% { transform: translate(36vw, 8px) rotate(-3deg); }
+      75% { transform: translate(16vw, 20px) rotate(3deg); }
+    }
+    @keyframes homePeck {
+      0%, 45%, 100% { transform: translate(0, 0) rotate(0); }
+      55%, 75% { transform: translate(7px, 5px) rotate(12deg); }
+    }
+    @keyframes homeWing {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes homeCrumbEat {
+      0%, 15% { opacity: 1; transform: translate(0, 0) scale(1); }
+      45% { opacity: 0; transform: translate(-42px, -24px) scale(0.2); }
+      46%, 100% { opacity: 0; transform: translate(0, 0) scale(0); }
+    }
+    @keyframes homeNom {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.35; }
+    }
+
+    /* File Dropzone & Fold Paper */
+    .attach-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 12px; margin-bottom: 12px; border: 3px dashed var(--border); background: #101220;
+    }
+
+    .paper-sheet {
+      position: relative; max-width: 340px; height: 150px; margin: 10px auto;
+      background: #e8ecf7; color: #161826; border: 4px solid #6b7399;
+      box-shadow: 5px 5px 0 #05060c; padding: 14px; text-align: center;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .crease-btn {
+      position: absolute; font-family: var(--px); font-size: 8px; padding: 5px 7px;
+      background: var(--amber); color: #1a1200; border: 2px solid #000; cursor: pointer;
+    }
+    .crease-btn.folded { background: var(--lime); color: #09170b; }
+
+    /* Pigeon Bribe Arena */
+    .ledge-box {
+      position: relative; height: 150px;
+      background: linear-gradient(180deg, #101a36 0%, #1d2f59 72%, #3a3f5c 72%, #292d45 100%);
+      border: 3px solid var(--cyan); margin: 10px 0; overflow: hidden;
+    }
+    .ledge-pigeon {
+      position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+      font-size: 46px; user-select: none; transition: transform 0.1s steps(2);
+    }
+    .ledge-seagull {
+      position: absolute; top: 14px; left: -60px; font-size: 30px; user-select: none;
+      transition: left 0.4s linear;
+    }
+    .speech-bubble {
+      position: absolute; top: 10px; left: 12px; background: #fff; color: #111;
+      border: 3px solid #000; padding: 4px 8px; font-family: var(--px); font-size: 8px;
+      max-width: 260px; line-height: 1.5;
+    }
+
+    /* Progress Bar */
+    .px-bar-track {
+      height: 22px; background: #080a12; border: 3px solid var(--border); padding: 2px; margin: 6px 0;
+    }
+    .px-bar-fill {
+      height: 100%; width: 0%; transition: width 0.1s linear;
+      background: repeating-linear-gradient(90deg, var(--lime) 0px, var(--lime) 8px, #3ca832 8px, #3ca832 10px);
+    }
+
+    /* Flappy Canvas */
+    .game-hud {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 8px; font-family: var(--px); font-size: 9px;
+    }
+    .lives-box {
+      background: #29101a; border: 2px solid var(--pink); padding: 4px 8px; color: #ff7aa8;
+    }
+    .canvas-wrap {
+      position: relative; width: 100%; background: #0a1024;
+      border: 4px solid var(--cyan); overflow: hidden;
+    }
+    #flappy-canvas {
+      display: block; width: 100%; height: 355px; cursor: pointer; touch-action: manipulation;
+    }
+    .canvas-overlay {
+      position: absolute; inset: 0; background: rgba(9, 11, 20, 0.86);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      gap: 10px; text-align: center; padding: 16px;
+    }
+    .canvas-overlay.hidden { display: none; }
+
+    /* Stage 4: Runaway Stamp */
+    .stamp-arena {
+      position: relative; height: 130px; background: #121424;
+      border: 3px dashed var(--amber); margin: 12px 0;
+    }
+
+    /* Receipt */
+    .receipt {
+      max-width: 490px; margin: 0 auto; background: #f2f0e6; color: #161616;
+      border: 4px dashed #333; padding: 16px; font-family: var(--vt); font-size: 21px;
+      box-shadow: 6px 6px 0 #04050a;
+    }
+    .receipt h3 {
+      margin: 0 0 8px; font-family: var(--px); font-size: 11px; color: #165e22;
+      text-align: center; border-bottom: 2px dashed #333; padding-bottom: 8px;
+    }
+    .r-row { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0; }
+
+    /* Toast / Message */
+    .status-msg {
+      margin-top: 12px; padding: 9px 12px; background: #1d2036;
+      border: 2px solid var(--amber); color: var(--amber); font-size: 19px; min-height: 44px;
+    }
+    .status-msg.ok { border-color: var(--lime); color: var(--lime); background: #102414; }
+    .status-msg.err { border-color: var(--red); color: #ff9aa2; background: #2b1016; }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0,0); }
+      25% { transform: translate(-5px, 2px); }
+      50% { transform: translate(5px, -2px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+    .shaking { animation: shake 0.22s steps(2) 2; }
+  </style>
+</head>
+<body class="crt">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🐦</div>
+      <div>
+        <h1>PIGEON-NET ’96 // RENTED CAMPUS PORTAL</h1>
+        <p>RFC-1149 Carrier Pigeon Submission — Temp Building Edition (Lease Expires Soon)</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="clock-pill" id="deadline-clock">11:58:20 PM</div>
+      <button id="btn-sfx" class="px-btn amber tiny" type="button">SFX: ON</button>
+      <button id="btn-crt" class="px-btn tiny" type="button">CRT: ON</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="stepper">
+      <div id="st-1" class="step-card active">1. ATTACH &amp; FOLD</div>
+      <div id="st-2" class="step-card">2. BRIBE PIGEON</div>
+      <div id="st-3" class="step-card">3. DODGE GUARD &amp; DRONES</div>
+      <div id="st-4" class="step-card">4. STAMP SUBMIT</div>
+    </div>
+
+    <div class="meta-bar">
+      <div>Campus: <b>RENTED BLOCK B (TEMP)</b> · Task: <b>Lab 04</b></div>
+      <div>File: <b id="meta-file">None attached</b> · Guard Busts: <b id="meta-crashes">0</b></div>
+    </div>
+
+    <section id="stage-panel" class="px-box stage-panel">
+
+      <!-- STAGE 1: ATTACH & FOLD -->
+      <div id="view-1" class="stage-view visible">
+        <h2 class="stage-title">STEP 1: ATTACH &amp; ORIGAMI-FOLD YOUR ASSIGNMENT</h2>
+        <p class="stage-sub">The landlord cut Wi-Fi in our Rented Campus! Attach your work, pass the pedantic filename check, and fold it for Pigeon #404.</p>
+
+        <div class="home-roost" role="img" aria-label="A gray pixel pigeon flying around the home screen and eating bread crumbs">
+          <div class="home-roost-label">HOME ROOST · GRAY PIGEON #404</div>
+          <div class="home-roost-status">NOM NOM!</div>
+          <span class="home-crumb one"></span>
+          <span class="home-crumb two"></span>
+          <span class="home-crumb three"></span>
+          <div class="home-pigeon" aria-hidden="true">
+            <svg viewBox="0 0 80 60" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+              <g class="home-bird-body">
+                <rect x="10" y="28" width="14" height="12" fill="#49526b" />
+                <rect x="20" y="22" width="32" height="20" fill="#9aa6c4" />
+                <rect x="46" y="14" width="20" height="18" fill="#b4c0de" />
+                <rect x="48" y="18" width="4" height="4" fill="#111111" />
+                <rect x="64" y="23" width="10" height="6" fill="#ffd15c" />
+                <rect x="44" y="30" width="8" height="6" fill="#4be38a" />
+                <rect class="home-wing" x="24" y="14" width="22" height="12" fill="#6c7794" />
+                <rect x="26" y="40" width="5" height="8" fill="#ffd15c" />
+                <rect x="40" y="40" width="5" height="8" fill="#ffd15c" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="attach-row">
+          <input id="file-input" type="file" style="display:none;" />
+          <button id="btn-pick-file" class="px-btn cyan" type="button">📎 UPLOAD REAL FILE</button>
+          <button id="btn-mock-file" class="px-btn amber" type="button">📄 USE MOCK Lab4.pdf</button>
+          <button id="btn-rename" class="px-btn pink" type="button" style="display:none;">✏️ AUTO-RENAME TO _FINAL_v3_REAL.pdf</button>
+        </div>
+
+        <div id="fold-wrap" style="display:none;">
+          <div class="px-font" style="font-size:9px; color:var(--cyan); text-align:center;">
+            FOLD PACKET: CLICK CORNERS IN EXACT ORDER (1 → 2 → 3 → 4)
+          </div>
+          <div class="paper-sheet" id="paper-sheet">
+            <button class="crease-btn" data-crease="2" style="top:6px; right:6px;" type="button">#2</button>
+            <button class="crease-btn" data-crease="4" style="bottom:6px; left:6px;" type="button">#4</button>
+            <button class="crease-btn" data-crease="1" style="top:6px; left:6px;" type="button">#1</button>
+            <button class="crease-btn" data-crease="3" style="bottom:6px; right:6px;" type="button">#3</button>
+            <div class="px-font" style="font-size:9px; color:#2b304d;" id="paper-label">Lab4_FINAL_v3_REAL.pdf</div>
+            <div style="font-size:17px; color:#555;" id="paper-status">Unfolded (0/4 creases)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 2: BRIBE THE PIGEON -->
+      <div id="view-2" class="stage-view">
+        <h2 class="stage-title">STEP 2: BRIBE THE SLEEP-DEPRIVED HOSTEL PIGEON</h2>
+        <p class="stage-sub">Carrier Pigeon #404 refuses to fly over the Rented Campus on an empty stomach. Drop 5 mess crumbs fast—a seagull steals them if you pause!</p>
+
+        <div class="ledge-box">
+          <div class="speech-bubble" id="pigeon-bubble">"COO... FEED ME 5 MESS CRUMBS OR NO UPLOAD!"</div>
+          <div id="ledge-seagull" class="ledge-seagull">🦅</div>
+          <div id="ledge-pigeon" class="ledge-pigeon">🐦</div>
+        </div>
+
+        <div class="px-font" style="font-size:9px; color:var(--amber);">PIGEON MOTIVATION: <span id="crumb-txt">0 / 5 CRUMBS</span></div>
+        <div class="px-bar-track"><div id="crumb-bar" class="px-bar-fill"></div></div>
+
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+          <button id="btn-crumb" class="px-btn amber" type="button" style="flex:1;">🍞 DROP MESS CRUMB</button>
+          <button id="btn-launch" class="px-btn lime" type="button" style="display:none; flex:1;">🚀 LAUNCH OVER RENTED CAMPUS!</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: FLAPPY PIGEON vs WATCHMAN & PROCTOR DRONES -->
+      <div id="view-3" class="stage-view">
+        <div class="game-hud">
+          <span class="lives-box" id="hud-lives">LIVES: ❤️❤️❤️</span>
+          <span style="color:var(--cyan);">PROGRESS: <span id="hud-dist">0</span>%</span>
+          <span style="color:var(--amber);" id="hud-wind">WIND: CALM</span>
+          <span style="color:var(--pink);" id="hud-alert">GUARD: PATROLLING</span>
+          <span style="color:#ffffff;">🤍 WHITE FLIGHT PIGEON</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="flappy-canvas"></canvas>
+          <div id="game-overlay" class="canvas-overlay">
+            <div class="px-font" style="font-size:13px; color:var(--lime);" id="ov-title">FLY OVER THE RENTED CAMPUS!</div>
+            <div style="max-width:460px; font-size:20px; color:var(--ink);" id="ov-desc">
+              You have <b>3 Lives (❤️❤️❤️)</b>! Dodge <b>Proctor Drones</b>, only <b>3 cursed pillars</b>, and the <b>Hostel Watchman jumping with a net</b> yelling "ID CARD?!" to reach the Prof's Temp Cabin!
+            </div>
+            <button id="btn-start-flight" class="px-btn lime" type="button">🪽 START FLIGHT (SPACE / CLICK)</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button id="btn-flap-mobile" class="px-btn cyan" type="button" style="flex:1; padding:12px;">🪽 FLAP WINGS (SPACE / TAP)</button>
+        </div>
+      </div>
+
+      <!-- STAGE 4: RUNAWAY WAX STAMP -->
+      <div id="view-4" class="stage-view">
+        <h2 class="stage-title">STEP 4: PIGEON REACHED THE RENTED CABIN! SLAM THE STAMP!</h2>
+        <p class="stage-sub">You escaped the Watchman and Proctor Drones! Catch the slippery Official Stamp before 12:00 AM!</p>
+
+        <div id="stamp-arena" class="stamp-arena">
+          <button id="btn-final-stamp" class="px-btn lime" type="button" style="position:absolute; left:18px; top:42px;">📮 STAMP &amp; SUBMIT</button>
+        </div>
+      </div>
+
+      <!-- STAGE 5: VICTORY RECEIPT -->
+      <div id="view-win" class="stage-view">
+        <div class="receipt">
+          <h3>✅ RFC-1149 SUBMISSION CONFIRMED</h3>
+          <div class="r-row"><span>CAMPUS:</span><span>TEMP RENTED BLOCK A (3RD FLOOR)</span></div>
+          <div class="r-row"><span>FILE:</span><span id="rec-file">Lab4_FINAL_v3_REAL.pdf</span></div>
+          <div class="r-row"><span>TIME LEFT:</span><span id="rec-time">00:34</span></div>
+          <div class="r-row"><span>LIVES LEFT:</span><span id="rec-lives">❤️❤️❤️</span></div>
+          <div class="r-row"><span>GUARD / DRONE HITS:</span><span id="rec-crashes">0</span></div>
+          <div class="r-row"><span>GRADE FORECAST:</span><span id="rec-grade">A+ (Dodged Watchman!)</span></div>
+          <div style="margin-top:10px; border-top:2px dashed #333; padding-top:8px; text-align:center; font-size:18px;">
+            "Permanent Campus ETA: 2099. Assignment safely on Prof's rented desk."
+          </div>
+        </div>
+        <div style="text-align:center; margin-top:14px;">
+          <button id="btn-play-again" class="px-btn cyan" type="button">🔄 SUBMIT ANOTHER ASSIGNMENT</button>
+        </div>
+      </div>
+
+      <!-- STAGE 6: DEADLINE MISSED -->
+      <div id="view-fail" class="stage-view">
+        <div style="text-align:center; padding:24px 12px; background:#2b0a12; border:4px solid var(--red);">
+          <div class="px-font" style="font-size:16px; color:var(--red); margin-bottom:10px;">💀 12:00:00 AM — RENTED GATE LOCKED</div>
+          <p style="font-size:21px; margin:0 0 16px;">The Watchman confiscated your pigeon at the temporary gate because it didn't have an ID card.</p>
+          <button id="btn-retry-fail" class="px-btn amber" type="button">🙏 BEG TA FOR 100s EXTENSION (RETRY)</button>
+        </div>
+      </div>
+
+      <div id="status-msg" class="status-msg">Welcome to the Rented Campus Portal! Attach your work (or click Use Mock Lab4.pdf) before midnight!</div>
+    </section>
+  </main>
+
+  <script>
+    // --- 8-bit Web Audio ---
+    let sfxOn = true;
+    let audioCtx = null;
+
+    function beep(freq, dur, type, vol) {
+      if (!sfxOn) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type || 'square';
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.08));
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + (dur || 0.08));
+      } catch (e) {}
+    }
+
+    function winFanfare() {
+      beep(523, 0.08); setTimeout(() => beep(659, 0.08), 90);
+      setTimeout(() => beep(784, 0.08), 180); setTimeout(() => beep(1046, 0.2), 270);
+    }
+
+    function shakePanel() {
+      const p = document.getElementById('stage-panel');
+      p.classList.remove('shaking');
+      void p.offsetWidth;
+      p.classList.add('shaking');
+    }
+
+    // --- Global Portal State ---
+    let secondsLeft = 100;
+    let timerInt = null;
+    let currentStage = 1;
+    let fileName = '';
+    let totalHits = 0;
+    let gameOver = false;
+
+    const statusMsg = document.getElementById('status-msg');
+    const clockEl = document.getElementById('deadline-clock');
+
+    function setMsg(text, kind) {
+      statusMsg.textContent = text;
+      statusMsg.className = 'status-msg' + (kind ? ' ' + kind : '');
+    }
+
+    function updateClockUI() {
+      if (secondsLeft <= 0) {
+        clockEl.textContent = '12:00:00 AM';
+      } else {
+        const mins = Math.floor((secondsLeft - 1) / 60);
+        const secs = (60 - (secondsLeft % 60)) % 60;
+        const displayM = 59 - mins;
+        clockEl.textContent = `11:${String(displayM).padStart(2,'0')}:${String(secs).padStart(2,'0')} PM (-${secondsLeft}s)`;
+      }
+      clockEl.classList.toggle('urgent', secondsLeft <= 20);
+    }
+
+    function startCountdown() {
+      clearInterval(timerInt);
+      timerInt = setInterval(() => {
+        if (gameOver) return;
+        secondsLeft = Math.max(0, secondsLeft - 1);
+        updateClockUI();
+        if (secondsLeft === 0) triggerDeadlineFail();
+      }, 1000);
+    }
+
+    function showStage(num) {
+      currentStage = num;
+      ['view-1','view-2','view-3','view-4','view-win','view-fail'].forEach(id => {
+        document.getElementById(id).classList.remove('visible');
+      });
+      if (num === 'win') document.getElementById('view-win').classList.add('visible');
+      else if (num === 'fail') document.getElementById('view-fail').classList.add('visible');
+      else document.getElementById('view-' + num).classList.add('visible');
+
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById('st-' + i);
+        el.classList.remove('active', 'done');
+        if (num === 'win' || (typeof num === 'number' && i < num)) el.classList.add('done');
+        else if (i === num) el.classList.add('active');
+      }
+
+      if (num === 2) startSeagullLoop();
+      else stopSeagullLoop();
+
+      if (num === 3) {
+        resizeCanvas();
+        drawIdleScene();
+      } else {
+        stopFlappyLoop();
+      }
+    }
+
+    function triggerDeadlineFail() {
+      gameOver = true;
+      clearInterval(timerInt);
+      stopSeagullLoop();
+      stopFlappyLoop();
+      beep(130, 0.3, 'sawtooth');
+      showStage('fail');
+      setMsg('Deadline missed! The Rented Gate is locked — beg the TA for an extension.', 'err');
+    }
+
+    // === STAGE 1: ATTACH, RENAME & FOLD ===
+    let renameDodged = false;
+    let foldStep = 0;
+
+    const fileInput = document.getElementById('file-input');
+    const renameBtn = document.getElementById('btn-rename');
+    const foldWrap = document.getElementById('fold-wrap');
+
+    function handleInitialFile(name) {
+      fileName = name;
+      document.getElementById('meta-file').textContent = name + ' (REJECTED)';
+      renameBtn.style.display = 'inline-block';
+      renameDodged = false;
+      renameBtn.style.transform = 'translate(0,0)';
+      shakePanel();
+      beep(160, 0.12, 'sawtooth');
+      setMsg(`REJECTED: "${name}" is too vague! Portal demands "_FINAL_v3_REAL.pdf" suffix!`, 'err');
+    }
+
+    document.getElementById('btn-pick-file').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files[0]) handleInitialFile(fileInput.files[0].name);
+    });
+    document.getElementById('btn-mock-file').addEventListener('click', () => handleInitialFile('Lab4.pdf'));
+
+    renameBtn.addEventListener('mouseenter', () => {
+      if (!renameDodged) {
+        renameDodged = true;
+        beep(320, 0.05);
+        renameBtn.style.transform = 'translate(22px, -10px)';
+        setMsg('Auto-Rename dodged once! Click it again!', '');
+      }
+    });
+
+    renameBtn.addEventListener('click', () => {
+      const base = (fileName || 'Lab4').replace(/\.[^.]+$/, '');
+      fileName = base + '_FINAL_v3_REAL.pdf';
+      document.getElementById('meta-file').textContent = fileName;
+      document.getElementById('paper-label').textContent = fileName;
+      renameBtn.style.display = 'none';
+      foldWrap.style.display = 'block';
+      foldStep = 0;
+      document.querySelectorAll('.crease-btn').forEach(b => b.classList.remove('folded'));
+      document.getElementById('paper-status').textContent = 'Unfolded (0/4 creases)';
+      beep(620, 0.08);
+      setMsg('Filename accepted! Fold corners #1 → #2 → #3 → #4 in exact order.', 'ok');
+    });
+
+    document.querySelectorAll('.crease-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (gameOver) return;
+        const n = parseInt(btn.getAttribute('data-crease'), 10);
+        if (n === foldStep + 1) {
+          foldStep++;
+          btn.classList.add('folded');
+          beep(440 + foldStep * 90, 0.05);
+          document.getElementById('paper-status').textContent = `Folded (${foldStep}/4 creases)`;
+          if (foldStep === 4) {
+            beep(820, 0.1);
+            setMsg('PDF folded! Now bribe Pigeon #404 with mess crumbs.', 'ok');
+            setTimeout(() => { if (!gameOver) showStage(2); }, 420);
+          }
+        } else {
+          foldStep = 0;
+          document.querySelectorAll('.crease-btn').forEach(b => b.classList.remove('folded'));
+          document.getElementById('paper-status').textContent = 'CRUMPLED! Restart from #1';
+          shakePanel(); beep(150, 0.12, 'sawtooth');
+          setMsg(`Clicked #${n} out of order! Paper crumpled — restart from #1!`, 'err');
+        }
+      });
+    });
+
+    // === STAGE 2: BRIBE PIGEON ===
+    let crumbs = 0;
+    let gullInt = null;
+
+    function updateCrumbUI() {
+      document.getElementById('crumb-txt').textContent = `${crumbs} / 5 CRUMBS`;
+      document.getElementById('crumb-bar').style.width = (crumbs * 20) + '%';
+      const launch = document.getElementById('btn-launch');
+      const bubble = document.getElementById('pigeon-bubble');
+      if (crumbs >= 5) {
+        launch.style.display = 'inline-block';
+        document.getElementById('ledge-pigeon').textContent = '🐦📄';
+        bubble.textContent = '"FINE! WATCH OUT FOR THE GUARD & DRONES!"';
+      } else {
+        launch.style.display = 'none';
+        document.getElementById('ledge-pigeon').textContent = '🐦';
+        bubble.textContent = `"COO... NEED ${5 - crumbs} MORE MESS CRUMBS!"`;
+      }
+    }
+
+    function startSeagullLoop() {
+      stopSeagullLoop();
+      crumbs = 0;
+      updateCrumbUI();
+      gullInt = setInterval(() => {
+        if (gameOver || currentStage !== 2) return;
+        if (crumbs > 0 && crumbs < 5) {
+          const gull = document.getElementById('ledge-seagull');
+          gull.style.left = '82%';
+          setTimeout(() => { gull.style.left = '-60px'; }, 500);
+          crumbs = Math.max(0, crumbs - 1);
+          updateCrumbUI();
+          beep(220, 0.09, 'sawtooth');
+          setMsg('🦅 HOSTEL SEAGULL STOLE A CRUMB! Tap faster!', 'err');
+        }
+      }, 2200);
+    }
+
+    function stopSeagullLoop() { clearInterval(gullInt); gullInt = null; }
+
+    document.getElementById('btn-crumb').addEventListener('click', () => {
+      if (gameOver || crumbs >= 5) return;
+      crumbs++;
+      beep(500 + crumbs * 70, 0.05);
+      const pg = document.getElementById('ledge-pigeon');
+      pg.style.transform = 'translateX(-50%) translateY(-10px)';
+      setTimeout(() => { pg.style.transform = 'translateX(-50%) translateY(0)'; }, 90);
+      updateCrumbUI();
+      if (crumbs === 5) {
+        stopSeagullLoop();
+        setMsg('Pigeon is bribed! Launch over the Rented Campus!', 'ok');
+      }
+    });
+
+    document.getElementById('btn-launch').addEventListener('click', () => {
+      if (gameOver) return;
+      beep(680, 0.08);
+      showStage(3);
+      setMsg('You have 3 Lives! Dodge the jumping Watchman, Proctor Drones, and 3 pillars!', '');
+    });
+
+    // === STAGE 3: FLAPPY PIGEON vs WATCHMAN + PROCTOR DRONES + RENTED CAMPUS ===
+    const canvas = document.getElementById('flappy-canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('game-overlay');
+
+    let rafId = null;
+    let flying = false;
+    let lives = 3;
+    let invulnFrames = 0;
+    let bird = { x: 96, y: 150, vy: 0, wing: 0 };
+    let worldX = 0;
+    const GOAL_DIST = 1650; // total flight distance to Rented Prof Cabin
+    let pillars = [];
+    let drones = [];
+    let guards = [];
+    let windForce = 0;
+    let windTimer = 0;
+    let frameCount = 0;
+    let bgStars = [];
+    let popupBanner = '';
+    let popupTimer = 0;
+
+    const RENTED_BUILDINGS = [
+      { title: 'RENTED BLOCK B', sub: 'LEASE: 6 MOS', w: 160, h: 112, col: '#1a2038' },
+      { title: 'TEMP CAMPUS', sub: 'NO DRILLING!', w: 150, h: 98, col: '#221c36' },
+      { title: 'PERMANENT ETA:', sub: 'YEAR 2099', w: 168, h: 124, col: '#182433' },
+      { title: 'RENTED HOSTEL', sub: 'WIFI: 1 BAR', w: 154, h: 106, col: '#241e30' }
+    ];
+
+    function updateLivesUI() {
+      const hearts = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      document.getElementById('hud-lives').textContent = 'LIVES: ' + hearts;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(320, Math.floor(rect.width));
+      canvas.height = 355;
+      if (bgStars.length === 0) {
+        for (let i = 0; i < 40; i++) {
+          bgStars.push({ x: Math.random() * 960, y: Math.random() * 190, s: (i % 2) + 2 });
+        }
+      }
+    }
+
+    function stopFlappyLoop() {
+      flying = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    }
+
+    function resetFlightState() {
+      resizeCanvas();
+      lives = 3;
+      invulnFrames = 0;
+      worldX = 0;
+      bird = { x: Math.min(110, canvas.width * 0.22), y: 135, vy: 0, wing: 0 };
+      windForce = 0;
+      windTimer = 0;
+      frameCount = 0;
+      popupBanner = '';
+      popupTimer = 0;
+
+      // Only 3 well-spaced pillars!
+      const pillarXs = [430, 930, 1400];
+      const pLabels = ['RENT DUE', '404 GATE', 'WIFI DEAD'];
+      pillars = pillarXs.map((px, i) => ({
+        x: px, w: 46, topH: 54 + (i % 2) * 34, gapH: 132, label: pLabels[i]
+      }));
+
+      // 4 Patrolling Proctor Drones (bobbing up/down with red scanner beams!)
+      drones = [
+        { x: 640, baseY: 120, y: 120, amp: 58, spd: 0.045, phase: 0, label: 'PROCTOR-1' },
+        { x: 790, baseY: 175, y: 175, amp: 65, spd: 0.055, phase: 2, label: 'AI-SCAN' },
+        { x: 1140, baseY: 130, y: 130, amp: 70, spd: 0.06, phase: 1, label: 'PROCTOR-2' },
+        { x: 1520, baseY: 150, y: 150, amp: 62, spd: 0.055, phase: 3.1, label: 'GATE-BOT' }
+      ];
+
+      // 4 Hostel Watchmen patrolling the ground who JUMP UP with butterfly nets when pigeon nears!
+      guards = [
+        { x: 540, y: 0, vy: 0, jumped: false, yell: 'ID CARD?!' },
+        { x: 860, y: 0, vy: 0, jumped: false, yell: 'NO PIGEONS!' },
+        { x: 1220, y: 0, vy: 0, jumped: false, yell: 'CURFEW 10PM!' },
+        { x: 1470, y: 0, vy: 0, jumped: false, yell: 'RENTED GATE!' }
+      ];
+
+      updateLivesUI();
+      document.getElementById('hud-dist').textContent = '0';
+      document.getElementById('hud-wind').textContent = 'WIND: CALM';
+      document.getElementById('hud-alert').textContent = 'GUARD: WATCHING';
+    }
+
+    function flap() {
+      if (gameOver || currentStage !== 3 || !flying) return;
+      bird.vy = -5.4;
+      bird.wing = 9;
+      beep(540, 0.04, 'triangle', 0.05);
+    }
+
+    function takeHit(sourceLabel) {
+      if (invulnFrames > 0 || !flying) return;
+      lives--;
+      totalHits++;
+      document.getElementById('meta-crashes').textContent = totalHits;
+      secondsLeft = Math.max(1, secondsLeft - 4);
+      updateClockUI();
+      updateLivesUI();
+      shakePanel();
+      beep(150, 0.18, 'sawtooth');
+
+      if (lives <= 0) {
+        // Out of all 3 lives!
+        stopFlappyLoop();
+        document.getElementById('hud-alert').textContent = 'BUSTED!';
+        document.getElementById('ov-title').textContent = '🚨 PIGEON CAUGHT! (0 LIVES LEFT)';
+        document.getElementById('ov-desc').innerHTML = `Busted by <b>${sourceLabel}</b>! Lost 4s &amp; all 3 lives.<br/>Your PDF is still taped on — relaunch with 3 fresh lives!`;
+        document.getElementById('btn-start-flight').textContent = '🔄 RELAUNCH (3 FRESH LIVES)';
+        overlay.classList.remove('hidden');
+        setMsg(`BUSTED by ${sourceLabel}! Relaunch fast before midnight!`, 'err');
+      } else {
+        // Keep flying with brief invincibility + upward bounce!
+        invulnFrames = 75;
+        bird.vy = -4.2;
+        bird.y = Math.min(bird.y, canvas.height - 95);
+        popupBanner = `⚠️ HIT BY ${sourceLabel}! -1 LIFE & -4s!`;
+        popupTimer = 95;
+        document.getElementById('hud-alert').textContent = `OUCH! ${lives} LEFT`;
+        setMsg(`OUCH! ${sourceLabel} got you (-1 Life, -4s)! Keep flapping!`, 'err');
+      }
+    }
+
+    function drawPixelPigeon(x, y, wingUp) {
+      if (invulnFrames > 0 && Math.floor(invulnFrames / 5) % 2 === 0) return; // blink when hurt
+      ctx.save();
+      ctx.translate(Math.floor(x), Math.floor(y));
+      // The gray home pigeon transforms into this white flight variant.
+      // Folded PDF scroll in beak
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(16, -2, 12, 8);
+      ctx.fillStyle = '#5ce1ff'; ctx.fillRect(18, 0, 8, 2);
+      // White body
+      ctx.fillStyle = '#f4f6ff'; ctx.fillRect(-14, -10, 24, 18);
+      // Pale neck
+      ctx.fillStyle = '#e8efff'; ctx.fillRect(4, -10, 8, 6);
+      // White head
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(4, -16, 12, 10);
+      // Eye
+      ctx.fillStyle = '#111'; ctx.fillRect(11, -14, 3, 3);
+      // Beak
+      ctx.fillStyle = '#ffd15c'; ctx.fillRect(16, -12, 5, 4);
+      // White wing with a pale-blue pixel shade
+      ctx.fillStyle = '#dce6ff';
+      if (wingUp) ctx.fillRect(-10, -18, 14, 9);
+      else ctx.fillRect(-10, -2, 14, 9);
+      // Light tail feathers
+      ctx.fillStyle = '#b8c7e8'; ctx.fillRect(-20, -6, 7, 10);
+      ctx.restore();
+    }
+
+    function drawProctorDrone(sx, sy) {
+      ctx.save();
+      ctx.translate(Math.floor(sx), Math.floor(sy));
+      // Red scanner cone underneath
+      ctx.fillStyle = 'rgba(255, 77, 90, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(-6, 10); ctx.lineTo(6, 10); ctx.lineTo(22, 48); ctx.lineTo(-22, 48);
+      ctx.closePath(); ctx.fill();
+      // Propellers (animated)
+      ctx.fillStyle = '#5ce1ff';
+      const propW = (frameCount % 6 < 3) ? 16 : 8;
+      ctx.fillRect(-22, -12, propW, 3);
+      ctx.fillRect(22 - propW, -12, propW, 3);
+      // Arms
+      ctx.fillStyle = '#8e98e6';
+      ctx.fillRect(-18, -9, 36, 4);
+      // Drone chassis
+      ctx.fillStyle = '#2d3352';
+      ctx.fillRect(-14, -6, 28, 14);
+      // Glowing red eye
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(-4, -2, 8, 6);
+      // Label
+      ctx.fillStyle = '#ff9aa2';
+      ctx.font = '7px "Press Start 2P", monospace';
+      ctx.fillText('DRONE', -18, -16);
+      ctx.restore();
+    }
+
+    function drawWatchman(sx, jumpY, yell, hasJumped) {
+      const groundY = canvas.height - 36;
+      const baseY = Math.floor(groundY - jumpY);
+      ctx.save();
+      ctx.translate(Math.floor(sx), baseY);
+
+      // Butterfly / Pigeon Catching Net held high!
+      ctx.fillStyle = '#d4a359';
+      ctx.fillRect(-16, -66, 3, 44); // pole
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-26, -82, 22, 18); // net rim
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(-25, -81, 20, 16);
+
+      // Boots & khaki uniform
+      ctx.fillStyle = '#222'; ctx.fillRect(-8, -8, 6, 8); ctx.fillRect(2, -8, 6, 8);
+      ctx.fillStyle = '#8f7e4f'; ctx.fillRect(-10, -28, 20, 20); // khaki body
+      ctx.fillStyle = '#333'; ctx.fillRect(-10, -18, 20, 3); // belt
+      // Head & mustache
+      ctx.fillStyle = '#e0ac69'; ctx.fillRect(-7, -40, 14, 12);
+      ctx.fillStyle = '#111'; ctx.fillRect(-5, -32, 10, 2); // mustache
+      // Guard cap
+      ctx.fillStyle = '#2b3d6e'; ctx.fillRect(-9, -45, 18, 6);
+      ctx.fillStyle = '#ffd15c'; ctx.fillRect(-2, -44, 4, 3); // badge
+
+      // Speech yell bubble when jumping!
+      if (hasJumped) {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-30, -104, 86, 16);
+        ctx.strokeStyle = '#000';
+        ctx.strokeRect(-30, -104, 86, 16);
+        ctx.fillStyle = '#b00020';
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText(yell, -26, -93);
+      }
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      // Stepped midnight sky
+      ctx.fillStyle = '#0b1024'; ctx.fillRect(0, 0, canvas.width, 120);
+      ctx.fillStyle = '#121b3d'; ctx.fillRect(0, 120, canvas.width, 120);
+      ctx.fillStyle = '#192754'; ctx.fillRect(0, 240, canvas.width, 79);
+
+      // Stars
+      ctx.fillStyle = '#fff7cc';
+      bgStars.forEach(s => {
+        const sx = (s.x - worldX * 0.15 + 9000) % canvas.width;
+        ctx.fillRect(Math.floor(sx), Math.floor(s.y), s.s, s.s);
+      });
+
+      // Scrolling RENTED / TEMPORARY CAMPUS pixel buildings!
+      const bSpacing = 220;
+      const totalCycle = RENTED_BUILDINGS.length * bSpacing;
+      RENTED_BUILDINGS.forEach((b, idx) => {
+        const bx = ((idx * bSpacing - worldX * 0.45) % totalCycle + totalCycle) % totalCycle - 160;
+        const by = canvas.height - 36 - b.h;
+        ctx.fillStyle = b.col;
+        ctx.fillRect(Math.floor(bx), by, b.w, b.h);
+        ctx.strokeStyle = '#474f7d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(Math.floor(bx), by, b.w, b.h);
+
+        // "FOR RENT / TEMP" sign banner on rooftop
+        ctx.fillStyle = '#ffd15c';
+        ctx.fillRect(Math.floor(bx + 8), by - 22, b.w - 16, 20);
+        ctx.fillStyle = '#141008';
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText(b.title, Math.floor(bx + 12), by - 12);
+        ctx.fillStyle = '#a8182a';
+        ctx.fillText(b.sub, Math.floor(bx + 12), by - 4);
+
+        // Lit classroom windows
+        ctx.fillStyle = '#53629e';
+        for (let wy = by + 14; wy < canvas.height - 54; wy += 24) {
+          for (let wx = bx + 16; wx < bx + b.w - 24; wx += 30) {
+            ctx.fillRect(Math.floor(wx), wy, 14, 12);
+          }
+        }
+      });
+
+      // Temporary Campus Compound Wall / Ground
+      ctx.fillStyle = '#2d334d';
+      ctx.fillRect(0, canvas.height - 36, canvas.width, 36);
+      ctx.fillStyle = '#ffd15c';
+      for (let gx = -((worldX) % 40); gx < canvas.width; gx += 40) {
+        ctx.fillRect(Math.floor(gx), canvas.height - 36, 20, 4);
+      }
+    }
+
+    function drawIdleScene() {
+      drawBackground();
+      drawWatchman(canvas.width * 0.65, 0, 'ID CARD?!', true);
+      drawProctorDrone(canvas.width * 0.78, 115);
+      drawPixelPigeon(Math.min(110, canvas.width * 0.22), 135, true);
+    }
+
+    function winFlight() {
+      stopFlappyLoop();
+      beep(780, 0.1);
+      setTimeout(() => beep(980, 0.14), 100);
+      showStage(4);
+      initRunawayStamp();
+      setMsg('ESCAPED THE WATCHMAN & DRONES! Catch the runaway Stamp to submit!', 'ok');
+    }
+
+    function flappyTick() {
+      if (!flying || gameOver) return;
+      frameCount++;
+      if (invulnFrames > 0) invulnFrames--;
+      if (popupTimer > 0) popupTimer--;
+
+      // Random hostel fan gusts
+      windTimer++;
+      if (windTimer > 155) {
+        windTimer = 0;
+        const r = Math.random();
+        if (r < 0.3) { windForce = -0.075; document.getElementById('hud-wind').textContent = 'WIND: ⬆ UPDRAFT'; }
+        else if (r < 0.6) { windForce = 0.075; document.getElementById('hud-wind').textContent = 'WIND: ⬇ DOWNDRAFT'; }
+        else { windForce = 0; document.getElementById('hud-wind').textContent = 'WIND: CALM'; }
+      }
+
+      // Advance world
+      const speed = 2.75;
+      worldX += speed;
+      const pct = Math.min(100, Math.floor((worldX / GOAL_DIST) * 100));
+      document.getElementById('hud-dist').textContent = pct;
+
+      // Bird physics
+      bird.vy += 0.27 + windForce;
+      bird.vy = Math.max(-6.2, Math.min(6.2, bird.vy));
+      bird.y += bird.vy;
+      if (bird.wing > 0) bird.wing--;
+
+      drawBackground();
+
+      const bx1 = bird.x - 10, bx2 = bird.x + 12;
+      const by1 = bird.y - 10, by2 = bird.y + 8;
+
+      // 1. Draw & Check ONLY 3 Pillars
+      pillars.forEach(p => {
+        const sx = p.x - worldX + bird.x;
+        if (sx < -60 || sx > canvas.width + 60) return;
+
+        ctx.fillStyle = '#5e2240';
+        ctx.fillRect(Math.floor(sx), 0, p.w, p.topH);
+        ctx.fillStyle = '#ff5ca8';
+        ctx.fillRect(Math.floor(sx - 4), p.topH - 14, p.w + 8, 14);
+
+        const botY = p.topH + p.gapH;
+        const botH = canvas.height - 36 - botY;
+        ctx.fillStyle = '#5e2240';
+        ctx.fillRect(Math.floor(sx), botY, p.w, botH);
+        ctx.fillStyle = '#ff5ca8';
+        ctx.fillRect(Math.floor(sx - 4), botY, p.w + 8, 14);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText(p.label.slice(0, 6), Math.floor(sx + 2), p.topH - 20);
+
+        if (bx2 > sx && bx1 < sx + p.w && (by1 < p.topH || by2 > botY)) {
+          takeHit(p.label);
+        }
+      });
+
+      // 2. Draw & Check Patrolling Proctor Drones
+      drones.forEach(d => {
+        const sx = d.x - worldX + bird.x;
+        d.y = d.baseY + Math.sin(frameCount * d.spd + d.phase) * d.amp;
+        if (sx < -50 || sx > canvas.width + 50) return;
+
+        drawProctorDrone(sx, d.y);
+
+        // Collision with drone body
+        if (bx2 > sx - 14 && bx1 < sx + 14 && by2 > d.y - 10 && by1 < d.y + 10) {
+          takeHit(d.label);
+        }
+      });
+
+      // 3. Draw & Check Jumping Hostel Watchmen with Nets!
+      guards.forEach(g => {
+        const sx = g.x - worldX + bird.x;
+        if (sx < -80 || sx > canvas.width + 120) return;
+
+        // Trigger jump when pigeon gets close!
+        if (!g.jumped && sx - bird.x < 125 && sx - bird.x > -20) {
+          g.jumped = true;
+          g.vy = 9.2; // leaps up to swat the pigeon!
+          beep(280, 0.08, 'square');
+          document.getElementById('hud-alert').textContent = 'GUARD: ' + g.yell;
+        }
+        if (g.jumped) {
+          g.y += g.vy;
+          g.vy -= 0.36;
+          if (g.y < 0) { g.y = 0; g.vy = 0; }
+        }
+
+        drawWatchman(sx, g.y, g.yell, g.jumped);
+
+        // Net + Guard collision box
+        const groundY = canvas.height - 36;
+        const netTop = groundY - g.y - 82;
+        const netBot = groundY - g.y;
+        if (bx2 > sx - 24 && bx1 < sx + 12 && by2 > netTop && by1 < netBot) {
+          takeHit('WATCHMAN NET ("' + g.yell + '")');
+        }
+      });
+
+      // 4. Draw Destination: PROF'S TEMP RENTED CABIN
+      const goalX = GOAL_DIST - worldX + bird.x;
+      if (goalX < canvas.width + 80) {
+        ctx.fillStyle = '#233b2a';
+        ctx.fillRect(Math.floor(goalX), 52, 86, canvas.height - 88);
+        ctx.strokeStyle = '#7bff6e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(Math.floor(goalX), 52, 86, canvas.height - 88);
+        ctx.fillStyle = '#7bff6e';
+        ctx.fillRect(Math.floor(goalX + 8), 96, 46, 110);
+        ctx.fillStyle = '#0b1c10';
+        ctx.fillRect(Math.floor(goalX + 12), 100, 38, 102);
+        ctx.fillStyle = '#ffd15c';
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText('RENTED', Math.floor(goalX + 12), 72);
+        ctx.fillText('PROF', Math.floor(goalX + 16), 86);
+        ctx.fillStyle = '#7bff6e';
+        ctx.fillText('INBOX', Math.floor(goalX + 14), 152);
+      }
+
+      // Draw Pigeon
+      drawPixelPigeon(bird.x, bird.y, bird.wing > 0);
+
+      // Annoying mid-flight banner distraction
+      if (popupTimer > 0 && popupBanner) {
+        ctx.fillStyle = 'rgba(110, 24, 34, 0.92)';
+        ctx.fillRect(10, 10, canvas.width - 20, 26);
+        ctx.strokeStyle = '#ffd15c';
+        ctx.strokeRect(10, 10, canvas.width - 20, 26);
+        ctx.fillStyle = '#ffd15c';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText(popupBanner.slice(0, 48), 18, 27);
+      }
+
+      // Ground / ceiling checks
+      if (bird.y > canvas.height - 44) {
+        takeHit('RENTED COMPOUND FLOOR');
+      }
+      if (bird.y < 12) {
+        bird.y = 12; bird.vy = 0;
+      }
+
+      // Reached Prof's Rented Cabin!
+      if (worldX >= GOAL_DIST) {
+        winFlight();
+        return;
+      }
+
+      if (flying) rafId = requestAnimationFrame(flappyTick);
+    }
+
+    document.getElementById('btn-start-flight').addEventListener('click', () => {
+      if (gameOver) return;
+      resetFlightState();
+      overlay.classList.add('hidden');
+      flying = true;
+      flap();
+      rafId = requestAnimationFrame(flappyTick);
+    });
+
+    canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); flap(); });
+    document.getElementById('btn-flap-mobile').addEventListener('pointerdown', (e) => { e.preventDefault(); flap(); });
+    window.addEventListener('keydown', (e) => {
+      if (currentStage === 3 && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) {
+        e.preventDefault();
+        if (flying) flap();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (currentStage === 3 && !flying) { resizeCanvas(); drawIdleScene(); }
+    });
+
+    // === STAGE 4: RUNAWAY WAX STAMP ===
+    let stampDodges = 0;
+    const stampBtn = document.getElementById('btn-final-stamp');
+    const stampArena = document.getElementById('stamp-arena');
+
+    function initRunawayStamp() {
+      stampDodges = 0;
+      stampBtn.textContent = '📮 STAMP & SUBMIT';
+      stampBtn.style.left = '18px';
+      stampBtn.style.top = '42px';
+    }
+
+    function dodgeStamp() {
+      if (stampDodges >= 3) return;
+      stampDodges++;
+      beep(340 + stampDodges * 80, 0.05);
+      const maxX = Math.max(10, stampArena.clientWidth - stampBtn.offsetWidth - 12);
+      const maxY = Math.max(8, stampArena.clientHeight - stampBtn.offsetHeight - 10);
+      stampBtn.style.left = Math.floor(Math.random() * maxX) + 'px';
+      stampBtn.style.top = Math.floor(Math.random() * maxY) + 'px';
+      if (stampDodges < 3) setMsg(`Wax stamp slipped! (${stampDodges}/3 — catch it!)`, '');
+      else {
+        stampBtn.textContent = '📮 STAMP & SUBMIT 💦';
+        setMsg('Stamp is tired! SLAM IT NOW!', 'ok');
+      }
+    }
+
+    stampBtn.addEventListener('mouseenter', dodgeStamp);
+    stampBtn.addEventListener('click', () => {
+      if (gameOver) return;
+      if (stampDodges < 3) { dodgeStamp(); return; }
+      gameOver = true;
+      clearInterval(timerInt);
+      winFanfare();
+      document.getElementById('rec-file').textContent = fileName || 'Lab4_FINAL_v3_REAL.pdf';
+      document.getElementById('rec-time').textContent = `${secondsLeft}s before midnight`;
+      document.getElementById('rec-lives').textContent = '❤️'.repeat(Math.max(1, lives));
+      document.getElementById('rec-crashes').textContent = String(totalHits);
+      document.getElementById('rec-grade').textContent = totalHits === 0 ? 'A+ (Outflew Watchman!)' : (totalHits <= 2 ? 'A- (Net Scratched PDF)' : 'B (Watchman Took 1 Page)');
+      showStage('win');
+      setMsg('🎉 SUBMITTED BEFORE MIDNIGHT! Watchman & Drones defeated!', 'ok');
+    });
+
+    // === RETRY / PLAY AGAIN ===
+    function fullReset() {
+      gameOver = false;
+      secondsLeft = 100;
+      totalHits = 0;
+      fileName = '';
+      foldStep = 0;
+      renameDodged = false;
+      document.getElementById('meta-file').textContent = 'None attached';
+      document.getElementById('meta-crashes').textContent = '0';
+      renameBtn.style.display = 'none';
+      foldWrap.style.display = 'none';
+      document.getElementById('ov-title').textContent = 'FLY OVER THE RENTED CAMPUS!';
+      document.getElementById('ov-desc').innerHTML = 'You have <b>3 Lives (❤️❤️❤️)</b>! Dodge <b>Proctor Drones</b>, only <b>3 cursed pillars</b>, and the <b>Hostel Watchman jumping with a net</b> yelling "ID CARD?!" to reach the Prof\'s Temp Cabin!';
+      document.getElementById('btn-start-flight').textContent = '🪽 START FLIGHT (SPACE / CLICK)';
+      overlay.classList.remove('hidden');
+      updateClockUI();
+      showStage(1);
+      startCountdown();
+      setMsg('New 100s extension granted! Attach and fold your PDF fast!', '');
+    }
+
+    document.getElementById('btn-play-again').addEventListener('click', fullReset);
+    document.getElementById('btn-retry-fail').addEventListener('click', fullReset);
+
+    document.getElementById('btn-sfx').addEventListener('click', (e) => {
+      sfxOn = !sfxOn; e.target.textContent = sfxOn ? 'SFX: ON' : 'SFX: OFF';
+      if (sfxOn) beep(520, 0.05);
+    });
+    document.getElementById('btn-crt').addEventListener('click', (e) => {
+      document.body.classList.toggle('crt');
+      e.target.textContent = document.body.classList.contains('crt') ? 'CRT: ON' : 'CRT: OFF';
+      beep(400, 0.05);
+    });
+
+    updateClockUI();
+    startCountdown();
+  </script>
+</body>
+</html>

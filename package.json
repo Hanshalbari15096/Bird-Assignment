@@ -1,0 +1,22 @@
+{
+  "name": "uxpocalypse-os",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PIGEON-NET ’96 — a single pigeon-themed pixel CRT course submission portal",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.2.5",
+    "@fontsource/vt323": "^5.2.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.2.0"
+  }
+}
