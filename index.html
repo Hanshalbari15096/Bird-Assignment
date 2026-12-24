@@ -74,8 +74,8 @@
     }
 
     .px-btn {
-      font-family: var(--px); font-size: 11px; font-weight: 700; line-height: 1.4;
-      padding: 9px 12px; background: var(--card); color: var(--ink);
+      font-family: var(--px); font-size: 13px; font-weight: 700; line-height: 1.4;
+      padding: 10px 14px; background: var(--card); color: var(--ink);
       border: 3px solid var(--hi);
       box-shadow:
         inset 2px 2px 0 rgba(255,255,255,0.18),
@@ -93,7 +93,7 @@
     .px-btn.cyan { background: #145063; border-color: var(--cyan); color: #e8fbff; }
     .px-btn.red { background: #6e1822; border-color: var(--red); color: #ffe8ea; }
     .px-btn.active { background: var(--lime); color: #09170b; border-color: #d9ffd4; }
-    .px-btn.tiny { font-size: 9px; padding: 6px 9px; border-width: 2px; }
+    .px-btn.tiny { font-size: 11px; padding: 6px 10px; border-width: 2px; }
 
     .px-font { font-family: var(--px); font-weight: 700; }
 
@@ -274,10 +274,10 @@
     /* Flappy Canvas */
     .game-hud {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 8px; font-family: var(--px); font-size: 10px; font-weight: 700;
+      gap: 10px; margin-bottom: 10px; font-family: var(--px); font-size: 14px; font-weight: 700;
     }
     .lives-box {
-      background: #29101a; border: 2px solid var(--pink); padding: 4px 8px; color: #ff7aa8;
+      background: #29101a; border: 2px solid var(--pink); padding: 6px 10px; color: #ff7aa8;
     }
     .canvas-wrap {
       position: relative; width: 100%; background: #0a1024;
@@ -443,8 +443,8 @@
         <div class="canvas-wrap">
           <canvas id="flappy-canvas"></canvas>
           <div id="game-overlay" class="canvas-overlay">
-            <div class="px-font" style="font-size:13px; color:var(--lime);" id="ov-title">FLY OVER THE RENTED CAMPUS!</div>
-            <div style="max-width:460px; font-size:20px; color:var(--ink);" id="ov-desc">
+            <div class="px-font" style="font-size:18px; color:var(--lime);" id="ov-title">FLY OVER THE RENTED CAMPUS!</div>
+            <div style="max-width:520px; font-size:22px; color:var(--ink);" id="ov-desc">
               You have <b>3 Lives (❤️❤️❤️)</b>! Dodge <b>Proctor Drones</b>, only <b>3 cursed pillars</b>, and the <b>Hostel Watchman jumping with a net</b> yelling "ID CARD?!" to reach the Prof's Temp Cabin!
             </div>
             <button id="btn-start-flight" class="px-btn lime" type="button">🪽 START FLIGHT (SPACE / CLICK)</button>
